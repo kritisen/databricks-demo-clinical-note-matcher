@@ -1,6 +1,6 @@
 # Clinical Note vs. Structured Data Matcher
 
-A Databricks demo that catches **billing and compliance risk hiding in clinical notes**: when a
+A Databricks solution that catches **billing and compliance risk hiding in clinical notes**: when a
 signed clinical note contradicts the structured Epic/Caboodle fields, the pipeline raises a flag with
 the note as evidence.
 
@@ -33,9 +33,8 @@ clinical_notes       ─┘                                            (ai_simil
 | Path | What it is |
 |------|-----------|
 | `src/01_generate_data.py` | Generates the synthetic Bronze tables + hidden answer key (seeded, ~15% planted mismatches) |
-| `src/02_build_pipeline.sql` | Silver + Gold — **where `ai_extract` and `ai_similarity` are called** |
-| `src/03_demo_walkthrough.sql` | Presenter notebook: shows extraction + matching live, all three mismatch types |
-| `src/04_setup_genie.py` | Optional — stands up the Genie space over the gold tables |
+| `src/02_build_pipeline.sql` | Silver + Gold — **where `ai_extract` and `ai_similarity` are called**, plus a validation step |
+| `src/03_setup_genie.py` | Optional — stands up the Genie space over the gold tables |
 | `src/clinical_mismatch.lvdash.json` | The AI/BI dashboard definition |
 | `resources/dashboard.yml` | Bundle resource that deploys the dashboard |
 | `databricks.yml` | Asset Bundle config (parameterized catalog / schema / warehouse) |
@@ -67,28 +66,29 @@ Then run the notebooks **in order** from the workspace (they're uploaded under t
 Each notebook has `catalog` / `schema` widgets — set them to match your deploy vars:
 
 1. `01_generate_data`   — creates the tables (set `catalog`, `schema`)
-2. `02_build_pipeline`  — runs the AI functions, builds the flags
-3. `03_demo_walkthrough`— presenter script for the demo
-4. `04_setup_genie`     — optional Genie space (set `warehouse_id` too)
+2. `02_build_pipeline`  — runs the AI functions, builds the flags, validates the results
+3. `03_setup_genie`     — optional Genie space (set `warehouse_id` too)
 
 > **Catalog note:** the dashboard file (`src/clinical_mismatch.lvdash.json`) references
 > `main.clinical_match_demo`. If you deploy into a different catalog or schema, find-and-replace
 > that prefix in the JSON before `bundle deploy`, or keep the defaults.
 
-## Run the demo (≈8 min)
+## Walkthrough of the key elements
 
-1. **Dashboard** — "150 encounters, 22 flagged." Point at the by-type breakdown.
-2. **Evidence table** — patient 1000: structured `veteran_status = No`, note says "veteran"; dx/CPT left clean.
-3. **`ai_extract` (notebook 03, §1)** — run it live; note stays in-workspace.
-4. **Matching (notebook 03, §2)** — `ai_similarity` scores a wording match high, a wrong procedure low; full logic lights up all three types.
-5. **Genie** — ask *"show me all veteran-status mismatches with the clinical note as evidence."*
-6. **Alert** — daily notification to the team; Epic workqueue write-back is the phase-2 roadmap.
+Once deployed, these are the pieces worth looking at, in order:
+
+1. **Inputs** — `caboodle_flowsheet` (structured fields) and `clinical_notes` (free text): the same patient, two systems that can disagree.
+2. **`ai_extract` (notebook `02`, Silver section)** — one function turns each unstructured note into structured fields, running on Model Serving inside the workspace.
+3. **The matching logic (notebook `02`, Gold section)** — `ai_similarity` scores a wording match high and a wrong procedure low; `ai_classify` normalizes veteran phrasing. All three mismatch types are flagged, with the note kept as evidence and the score as justification.
+4. **Dashboard** — the review surface for the data-integrity team: counts by type, per-day trend, and the flagged-records table.
+5. **Genie** — ask questions in plain English, e.g. *"show me all veteran-status mismatches with the clinical note as evidence."*
+6. **Alert** — a daily notification when new mismatches appear (see notes below on cadence).
 
 ## Extending it
 
-- **Ingest real PDF notes**: add `ai_parse_document()` over a UC Volume ahead of `ai_extract` for the "straight out of Epic" story.
+- **Ingest real PDF notes**: add `ai_parse_document()` over a UC Volume ahead of `ai_extract` to work from the signed PDF note directly.
 - **Real-time**: swap the batch build for a Lakeflow streaming job that runs as notes are signed.
 - **Write-back**: push confirmed flags into an Epic workqueue via a downstream job.
 
 ---
-*Built as a Databricks Field Engineering demo. Synthetic data only.*
+*Synthetic data only — no real patient information.*

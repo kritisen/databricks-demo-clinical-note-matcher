@@ -77,6 +77,13 @@ FROM notes_normalized ORDER BY patient_id LIMIT 6;
 
 -- COMMAND ----------
 
+-- The similarity engine in isolation: a wording match scores high, a wrong procedure scores low.
+SELECT
+  ai_similarity('stage 3 chronic kidney disease', 'Chronic kidney disease, stage 3') AS same_dx_high_score,
+  ai_similarity('comprehensive metabolic panel',  'Echocardiography, transthoracic') AS wrong_cpt_low_score;
+
+-- COMMAND ----------
+
 CREATE OR REPLACE TABLE mismatch_flags AS
 WITH scored AS (
   SELECT

@@ -4,7 +4,7 @@
 # MAGIC Creates the two **Bronze** inputs plus a hidden answer key:
 # MAGIC - `caboodle_flowsheet` — structured Epic/Caboodle fields (source of record for billing)
 # MAGIC - `clinical_notes` — unstructured signed progress notes
-# MAGIC - `_ground_truth` — which records were deliberately corrupted (demo validation only)
+# MAGIC - `_ground_truth` — which records were deliberately corrupted (for validating the pipeline)
 # MAGIC
 # MAGIC ~15% of records are seeded with a contradiction between the note and the structured field
 # MAGIC (veteran status flipped, diagnosis code swapped, or CPT code swapped). Everything is synthetic —
@@ -29,7 +29,7 @@ import random
 from datetime import date
 from pyspark.sql import Row
 
-random.seed(42)  # deterministic — same demo every deploy
+random.seed(42)  # deterministic — identical output every run
 
 # (icd10, dx_desc, cpt, cpt_desc, note_dx_phrase, note_proc_phrase) — realistic pairings
 CONDITIONS = [

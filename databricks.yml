@@ -10,14 +10,14 @@ bundle:
 
 # ---------------------------------------------------------------------------
 # Variables — override per workspace with --var or in the target blocks below.
-# The demo writes everything into ${catalog}.${schema}; nothing else is touched.
+# Everything is written into ${catalog}.${schema}; nothing else is touched.
 # ---------------------------------------------------------------------------
 variables:
   catalog:
-    description: Unity Catalog to create the demo schema in.
+    description: Unity Catalog to create the schema in.
     default: main
   schema:
-    description: Schema (database) that holds the demo tables, views, and dashboard.
+    description: Schema (database) that holds the tables, views, and dashboard.
     default: clinical_match_demo
   warehouse_id:
     description: SQL warehouse ID used by the dashboard and Genie space.
