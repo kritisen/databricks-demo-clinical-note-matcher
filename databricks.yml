@@ -1,0 +1,49 @@
+# Databricks Asset Bundle: Clinical Note vs. Structured Data Matcher
+# Detects where a signed clinical note contradicts the structured Epic/Caboodle
+# fields (veteran status, diagnosis code, CPT code) using Databricks AI functions.
+#
+# Deploy:  databricks bundle deploy -t dev
+# Docs:    https://docs.databricks.com/dev-tools/bundles/
+
+bundle:
+  name: clinical-note-matcher
+
+# ---------------------------------------------------------------------------
+# Variables — override per workspace with --var or in the target blocks below.
+# The demo writes everything into ${catalog}.${schema}; nothing else is touched.
+# ---------------------------------------------------------------------------
+variables:
+  catalog:
+    description: Unity Catalog to create the demo schema in.
+    default: main
+  schema:
+    description: Schema (database) that holds the demo tables, views, and dashboard.
+    default: clinical_match_demo
+  warehouse_id:
+    description: SQL warehouse ID used by the dashboard and Genie space.
+    default: ""
+  llm_endpoint:
+    description: Foundation-model endpoint backing the AI functions (informational; ai_* pick a default).
+    default: databricks-claude-sonnet-4-6
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://fevm-serverless-stable-1uesd7.cloud.databricks.com
+    variables:
+      # Serverless Starter Warehouse in the reference workspace. Override with --var for your own.
+      warehouse_id: "63209677f1091b2c"
+
+  # Template target for the customer — they fill in their own host + warehouse.
+  prod:
+    mode: production
+    variables:
+      warehouse_id: "REPLACE_WITH_YOUR_WAREHOUSE_ID"
+    workspace:
+      host: https://<your-workspace>.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}

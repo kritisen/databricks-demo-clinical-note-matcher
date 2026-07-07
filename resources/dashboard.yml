@@ -1,0 +1,11 @@
+# AI/BI dashboard for the clinical data-integrity reviewer ("Sarah's team").
+# The dashboard's queries reference ${catalog}.${schema}.* — the file ships pointing at
+# main.clinical_match_demo. If you deploy into a different catalog, either keep the default
+# `main` catalog or edit src/clinical_mismatch.lvdash.json to match (see README).
+resources:
+  dashboards:
+    clinical_mismatch:
+      display_name: "Clinical Note vs Structured Data Matcher"
+      file_path: ../src/clinical_mismatch.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      parent_path: ${workspace.root_path}/files

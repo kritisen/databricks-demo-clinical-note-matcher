@@ -1,0 +1,495 @@
+{
+  "datasets": [
+    {
+      "name": "kpis",
+      "displayName": "KPIs",
+      "queryLines": [
+        "SELECT count(*) AS total_records, sum(CASE WHEN any_mismatch THEN 1 ELSE 0 END) AS flagged, sum(CASE WHEN veteran_mismatch THEN 1 ELSE 0 END) AS vet, sum(CASE WHEN diagnosis_mismatch THEN 1 ELSE 0 END) AS dx, sum(CASE WHEN cpt_mismatch THEN 1 ELSE 0 END) AS cpt FROM main.clinical_match_demo.v_mismatches"
+      ]
+    },
+    {
+      "name": "bytype",
+      "displayName": "By type",
+      "queryLines": [
+        "SELECT 'Veteran status' AS mismatch_type, sum(CASE WHEN veteran_mismatch THEN 1 ELSE 0 END) AS cnt FROM main.clinical_match_demo.v_mismatches UNION ALL SELECT 'Diagnosis code', sum(CASE WHEN diagnosis_mismatch THEN 1 ELSE 0 END) FROM main.clinical_match_demo.v_mismatches UNION ALL SELECT 'CPT code', sum(CASE WHEN cpt_mismatch THEN 1 ELSE 0 END) FROM main.clinical_match_demo.v_mismatches"
+      ]
+    },
+    {
+      "name": "byday",
+      "displayName": "By day",
+      "queryLines": [
+        "SELECT encounter_date, sum(CASE WHEN any_mismatch THEN 1 ELSE 0 END) AS flagged FROM main.clinical_match_demo.v_mismatches GROUP BY encounter_date ORDER BY encounter_date"
+      ]
+    },
+    {
+      "name": "detail",
+      "displayName": "Flagged detail",
+      "queryLines": [
+        "SELECT patient_id, patient_name, encounter_date, mismatch_types, structured_vet, note_vet, diagnosis_code, diagnosis_desc, note_diagnosis, dx_similarity, cpt_code, cpt_desc, note_procedure, cpt_similarity, note_text FROM main.clinical_match_demo.v_mismatches WHERE any_mismatch ORDER BY encounter_date"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "main",
+      "displayName": "Mismatch Review",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# 🩺 Clinical Note vs. Structured Data Matcher"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "AI-extracted entities from unstructured clinical notes, cross-referenced against Caboodle/Epic structured fields. Flags surface where the signed note contradicts the coded record — before it becomes a billing or compliance issue."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-total",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpis",
+                  "fields": [
+                    {
+                      "name": "total_records",
+                      "expression": "`total_records`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_records",
+                  "displayName": "Records analyzed"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Records analyzed"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-flagged",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpis",
+                  "fields": [
+                    {
+                      "name": "flagged",
+                      "expression": "`flagged`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "flagged",
+                  "displayName": "⚠️ Mismatches flagged"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "⚠️ Mismatches flagged"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-vet",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpis",
+                  "fields": [
+                    {
+                      "name": "vet",
+                      "expression": "`vet`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "vet",
+                  "displayName": "Veteran-status flags"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Veteran-status flags"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "secttrend",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Where mismatches occur"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bar-bytype",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bytype",
+                  "fields": [
+                    {
+                      "name": "mismatch_type",
+                      "expression": "`mismatch_type`"
+                    },
+                    {
+                      "name": "sum(cnt)",
+                      "expression": "SUM(`cnt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "mismatch_type",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Mismatch type"
+                },
+                "y": {
+                  "fieldName": "sum(cnt)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Flags"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mismatches by type"
+              },
+              "mark": {
+                "colors": [
+                  "#FF3621",
+                  "#FFAB00",
+                  "#8BCAE7"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "line-byday",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "byday",
+                  "fields": [
+                    {
+                      "name": "encounter_date",
+                      "expression": "`encounter_date`"
+                    },
+                    {
+                      "name": "sum(flagged)",
+                      "expression": "SUM(`flagged`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "encounter_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Encounter date"
+                },
+                "y": {
+                  "fieldName": "sum(flagged)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Flags"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Flags raised per day"
+              },
+              "mark": {
+                "colors": [
+                  "#FF3621"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sectdetail",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Records flagged for Sarah's team"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "detail-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "detail",
+                  "fields": [
+                    {
+                      "name": "patient_id",
+                      "expression": "`patient_id`"
+                    },
+                    {
+                      "name": "patient_name",
+                      "expression": "`patient_name`"
+                    },
+                    {
+                      "name": "encounter_date",
+                      "expression": "`encounter_date`"
+                    },
+                    {
+                      "name": "mismatch_types",
+                      "expression": "`mismatch_types`"
+                    },
+                    {
+                      "name": "structured_vet",
+                      "expression": "`structured_vet`"
+                    },
+                    {
+                      "name": "note_vet",
+                      "expression": "`note_vet`"
+                    },
+                    {
+                      "name": "diagnosis_desc",
+                      "expression": "`diagnosis_desc`"
+                    },
+                    {
+                      "name": "note_diagnosis",
+                      "expression": "`note_diagnosis`"
+                    },
+                    {
+                      "name": "dx_similarity",
+                      "expression": "`dx_similarity`"
+                    },
+                    {
+                      "name": "cpt_desc",
+                      "expression": "`cpt_desc`"
+                    },
+                    {
+                      "name": "note_procedure",
+                      "expression": "`note_procedure`"
+                    },
+                    {
+                      "name": "cpt_similarity",
+                      "expression": "`cpt_similarity`"
+                    },
+                    {
+                      "name": "note_text",
+                      "expression": "`note_text`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "patient_id",
+                    "displayName": "Patient ID"
+                  },
+                  {
+                    "fieldName": "patient_name",
+                    "displayName": "Name"
+                  },
+                  {
+                    "fieldName": "encounter_date",
+                    "displayName": "Encounter"
+                  },
+                  {
+                    "fieldName": "mismatch_types",
+                    "displayName": "Mismatch"
+                  },
+                  {
+                    "fieldName": "structured_vet",
+                    "displayName": "Struct Vet"
+                  },
+                  {
+                    "fieldName": "note_vet",
+                    "displayName": "Note Vet"
+                  },
+                  {
+                    "fieldName": "diagnosis_desc",
+                    "displayName": "Coded Dx"
+                  },
+                  {
+                    "fieldName": "note_diagnosis",
+                    "displayName": "Note Dx"
+                  },
+                  {
+                    "fieldName": "dx_similarity",
+                    "displayName": "Dx sim"
+                  },
+                  {
+                    "fieldName": "cpt_desc",
+                    "displayName": "Coded CPT"
+                  },
+                  {
+                    "fieldName": "note_procedure",
+                    "displayName": "Note Proc"
+                  },
+                  {
+                    "fieldName": "cpt_similarity",
+                    "displayName": "CPT sim"
+                  },
+                  {
+                    "fieldName": "note_text",
+                    "displayName": "Clinical note"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Flagged records for review"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
