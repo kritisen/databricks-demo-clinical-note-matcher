@@ -1,4 +1,4 @@
-# AI/BI dashboard for the clinical data-integrity reviewer ("Sarah's team").
+# AI/BI dashboard for the clinical data-integrity review team.
 # The dashboard's queries reference ${catalog}.${schema}.* — the file ships pointing at
 # main.clinical_match_demo. If you deploy into a different catalog, either keep the default
 # `main` catalog or edit src/clinical_mismatch.lvdash.json to match (see README).
